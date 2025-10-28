@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Documentation (not needed in container)
+*.md
+docs/
+!docs/dashboard.html
+
+# Logs
+*.log
+logs/
+
+# Data and models (will be mounted as volumes)
+# data/
+# models/
+
+# Temporary files
+*.tmp
+.cache/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Test files (not needed in container)
+**/tests/
+**/test_*.py
+**/*_test.py
+

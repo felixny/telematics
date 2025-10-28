@@ -1,0 +1,28 @@
+{
+  "features": [
+    "avg_accels_per_100km",
+    "avg_brakes_per_100km",
+    "avg_distance_km",
+    "avg_duration_s",
+    "avg_night_ratio",
+    "avg_speed_kph",
+    "avg_speed_variance",
+    "distance_std_km",
+    "duration_std_s",
+    "max_avg_speed_kph",
+    "max_speed_kph",
+    "mean_max_speed_kph",
+    "speed_std_kph",
+    "total_distance_km",
+    "total_hard_brakes",
+    "total_harsh_accels",
+    "trip_count"
+  ],
+  "metrics": {
+    "accuracy": 0.95,
+    "auc": 1.0
+  },
+  "model_type": "RandomForestClassifier",
+  "n_features": 17,
+  "n_estimators": 100
+}

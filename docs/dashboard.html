@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telematics Insurance Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        .result-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        .metric {
+            display: inline-block;
+            margin: 10px 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            min-width: 200px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .metric-label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .metric-value {
+            color: #333;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .positive {
+            color: #28a745;
+        }
+        .negative {
+            color: #dc3545;
+        }
+        .risk-score {
+            text-align: center;
+            font-size: 48px;
+            margin: 20px 0;
+            color: #667eea;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .trips-table {
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+        tr:hover {
+            background: #f5f5f5;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-low {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .badge-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 Telematics Insurance Risk Scoring</h1>
+        
+        <div class="input-section">
+            <h2>Driver Information</h2>
+            <div class="form-group">
+                <label for="driverId">Driver ID</label>
+                <input type="number" id="driverId" placeholder="Enter driver ID (1-100)" min="1" max="100" required>
+                <small style="color: #666; font-size: 12px;">Enter a number between 1 and 100</small>
+            </div>
+            <div class="form-group">
+                <label for="basePremium">Base Annual Premium ($)</label>
+                <input type="number" id="basePremium" placeholder="1000" value="1000" step="0.01" min="0">
+            </div>
+            <button onclick="calculateRisk()">Calculate Risk & Premium</button>
+            <div class="loader" id="loader"></div>
+        </div>
+        
+        <div class="result-section" id="resultSection">
+            <h2>Risk Assessment Results</h2>
+            <div class="risk-score" id="riskScore">-</div>
+            <p style="text-align: center; color: #666;">Risk Score (0 = Low Risk, 1 = High Risk)</p>
+            
+            <div style="display: flex; flex-wrap: wrap; justify-content: center;">
+                <div class="metric">
+                    <div class="metric-label">Base Premium</div>
+                    <div class="metric-value" id="basePremium">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Adjusted Premium</div>
+                    <div class="metric-value" id="adjustedPremium">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Premium Change</div>
+                    <div class="metric-value" id="premiumChange">-</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Premium Multiplier</div>
+                    <div class="metric-value" id="premiumMultiplier">-</div>
+                </div>
+            </div>
+            
+            <!-- Driver Trips Table -->
+            <div class="trips-table" id="tripsTable" style="display: none;">
+                <h3 style="margin-top: 30px;">Recent Trips</h3>
+                <table id="tripsData">
+                    <thead>
+                        <tr>
+                            <th>Trip ID</th>
+                            <th>Date</th>
+                            <th>Distance (km)</th>
+                            <th>Duration</th>
+                            <th>Avg Speed (kph)</th>
+                            <th>Max Speed (kph)</th>
+                            <th>Hard Brakes</th>
+                            <th>Harsh Accels</th>
+                            <th>Night Ratio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tripsBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function calculateRisk() {
+            const driverId = document.getElementById('driverId').value;
+            const basePremium = document.getElementById('basePremium').value;
+            const resultSection = document.getElementById('resultSection');
+            const loader = document.getElementById('loader');
+            
+            // Validate inputs
+            if (!driverId || !basePremium) {
+                alert('Please enter both Driver ID and Base Premium');
+                return;
+            }
+            
+            // Validate driver ID range
+            const driverIdNum = parseInt(driverId);
+            if (isNaN(driverIdNum) || driverIdNum < 1 || driverIdNum > 100) {
+                alert('Driver ID must be a number between 1 and 100');
+                return;
+            }
+            
+            // Show loader
+            loader.style.display = 'block';
+            resultSection.style.display = 'none';
+            
+            try {
+                // Make API request
+                const response = await fetch('http://localhost:8000/score', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        driver_id: parseInt(driverId),
+                        base_premium: parseFloat(basePremium)
+                    })
+                });
+                
+                if (!response.ok) {
+                    // Try to get error details from response
+                    const errorData = await response.json().catch(() => ({}));
+                    const errorMessage = errorData.detail || errorData.message || response.statusText;
+                    
+                    if (response.status === 404) {
+                        throw new Error(`Driver ${driverId} not found. Please enter a driver ID between 1 and 100.`);
+                    } else {
+                        throw new Error(`API error: ${errorMessage}`);
+                    }
+                }
+                
+                const data = await response.json();
+                
+                // Display results
+                document.getElementById('riskScore').textContent = data.risk_score.toFixed(4);
+                document.getElementById('basePremium').textContent = `$${data.base_premium.toFixed(2)}`;
+                document.getElementById('adjustedPremium').textContent = `$${data.premium_new.toFixed(2)}`;
+                
+                const changeElement = document.getElementById('premiumChange');
+                const changeValue = `$${Math.abs(data.premium_delta).toFixed(2)} (${data.premium_delta_pct.toFixed(1)}%)`;
+                changeElement.textContent = changeValue;
+                changeElement.className = data.premium_delta >= 0 ? 'metric-value positive' : 'metric-value negative';
+                
+                document.getElementById('premiumMultiplier').textContent = `${data.premium_multiplier.toFixed(2)}x`;
+                
+                resultSection.style.display = 'block';
+                
+                // Load and display trips data
+                await loadTripsData(parseInt(driverId));
+                
+            } catch (error) {
+                alert('Error: ' + error.message + '\n\nMake sure the API server is running on http://localhost:8000');
+                console.error(error);
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+        
+        async function loadTripsData(driverId) {
+            // Since we don't have a trips endpoint yet, we'll create a simple fetch
+            // For now, we'll just show sample data or fetch from the sample_trips.csv
+            // This would require serving the CSV file or creating an API endpoint
+            
+            // For demonstration, let's create a mock data fetch
+            // In production, this would call an actual API endpoint
+            const tripsTable = document.getElementById('tripsTable');
+            const tripsBody = document.getElementById('tripsBody');
+            
+            try {
+                // Try to fetch trips data if available
+                // For now, we'll just show a message that trips data is available
+                // but would need a dedicated endpoint to serve it
+                
+                // Mock data for demonstration (replace with actual API call)
+                const tripsData = await fetchTripsForDriver(driverId);
+                
+                if (tripsData && tripsData.length > 0) {
+                    tripsBody.innerHTML = '';
+                    tripsData.forEach(trip => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${trip.trip_id}</td>
+                            <td>${formatDate(trip.start_time)}</td>
+                            <td>${parseFloat(trip.distance_km).toFixed(2)}</td>
+                            <td>${formatDuration(trip.duration_s)}</td>
+                            <td>${parseFloat(trip.avg_speed_kph).toFixed(2)}</td>
+                            <td>${parseFloat(trip.max_speed_kph).toFixed(2)}</td>
+                            <td>${trip.hard_brakes}</td>
+                            <td>${trip.harsh_accels}</td>
+                            <td>${(parseFloat(trip.night_ratio) * 100).toFixed(1)}%</td>
+                        `;
+                        tripsBody.appendChild(row);
+                    });
+                    tripsTable.style.display = 'block';
+                }
+            } catch (error) {
+                console.log('Could not load trips data:', error);
+                tripsTable.style.display = 'none';
+            }
+        }
+        
+        async function fetchTripsForDriver(driverId) {
+            try {
+                const response = await fetch(`http://localhost:8000/trips/${driverId}?limit=10`);
+                if (!response.ok) {
+                    return null;
+                }
+                const data = await response.json();
+                return data.trips || [];
+            } catch (error) {
+                console.error('Error fetching trips:', error);
+                return null;
+            }
+        }
+        
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        
+        function formatDuration(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            if (hours > 0) {
+                return `${hours}h ${minutes}m`;
+            }
+            return `${minutes}m`;
+        }
+    </script>
+</body>
+</html>
